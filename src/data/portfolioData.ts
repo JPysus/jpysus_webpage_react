@@ -101,6 +101,7 @@ export const PORTFOLIO_OWNER = {
   aboutParagraphs: [
     "Hey there! I'm John Michael De Borja (or just JM), a developer from Metro Manila, Philippines who kinda likes coding, and squeezing in occasional gaming sessions.",
     'Previously, I worked as a Software Developer at DENR crafting ASP.NET MVC/Core C# and React systems, alongside banking and enterprise experience at Metrobank and Unionbank (under UBX). I graduated with a BS in Computer Science (Cum Laude) from the Technological Institute of the Philippines (2019–2023) and earned the Google Cloud Cybersecurity Certificate on January 26, 2025.',
+    'This website is almost entirely made with Gemini! I made it to learn how to do AI-Driven Development w/ multiple agents composing at least a Developer and QA agent. :D',
   ],
   careerGoal:
     'Moving forward, I would like to focus on pursuing developer roles—continuing to sharpen my craft and hoping to grow into a capable senior someday.',
