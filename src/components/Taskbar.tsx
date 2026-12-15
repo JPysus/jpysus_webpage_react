@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  ArrowDown,
   ExternalLink,
   FileText,
   Github,
@@ -29,6 +30,7 @@ import { AppIconSvg } from './AppIconSvg';
 
 interface TaskbarProps {
   isMobile: boolean;
+  isCompactViewport: boolean;
   windows: WindowInstanceState[];
   focusedWindowId: AppId | null;
   activeMobileApp: AppId | null;
@@ -55,6 +57,7 @@ const LINK_ICONS = {
 
 export const Taskbar: React.FC<TaskbarProps> = ({
   isMobile,
+  isCompactViewport,
   windows,
   focusedWindowId,
   activeMobileApp,
@@ -122,6 +125,25 @@ export const Taskbar: React.FC<TaskbarProps> = ({
 
   return (
     <div ref={startMenuRef}>
+      {isCompactViewport && !startOpen && !activeMobileApp && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed z-[70] flex flex-col items-start gap-0.5 whitespace-nowrap"
+          style={{ left: 8, bottom: TASKBAR_HEIGHT + 2, color: 'var(--os-accent)' }}
+        >
+          <span
+            className="rounded-full border px-2.5 py-1 text-[10px] font-extrabold shadow-lg backdrop-blur-md"
+            style={{
+              backgroundColor: 'var(--os-surface-elevated)',
+              borderColor: 'var(--os-border-strong)',
+            }}
+          >
+            CLICK FOR MORE DETAILS
+          </span>
+          <ArrowDown className="ml-8 h-5 w-5" strokeWidth={3} />
+        </div>
+      )}
+
       {/* Start / Home Launcher Menu */}
       <AnimatePresence>
         {startOpen && (

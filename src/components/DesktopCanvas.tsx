@@ -480,8 +480,8 @@ export const DesktopCanvas: React.FC = () => {
         </motion.section>
       </div>
 
-      {/* Cute Bobbing SVG Desk Buddy in the bottom-right corner (desktop) */}
-      <div className="pointer-events-auto absolute right-7 bottom-20 z-10 hidden flex-col items-end md:flex">
+      {/* Cute Bobbing SVG Desk Buddy in the bottom-right corner */}
+      <div className="pointer-events-auto absolute right-3 bottom-16 z-10 flex flex-col items-end sm:right-7 sm:bottom-20">
         <AnimatePresence>
           {buddyQuoteIdx !== null && (
             <motion.div

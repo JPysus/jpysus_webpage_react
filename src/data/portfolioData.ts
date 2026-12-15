@@ -73,7 +73,7 @@ export const PORTFOLIO_OWNER = {
   fullName: 'John Michael De Borja',
   nickname: 'JM',
   initials: 'JMDB',
-  heroHeading: 'Yo! Im JM',
+  heroHeading: 'JM De Borja',
   heroSubheading: 'full stack developer',
   location: 'Metro Manila, Philippines',
   birthdateDisplay: 'August 24, 2001',

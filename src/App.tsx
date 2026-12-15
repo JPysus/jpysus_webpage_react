@@ -1,11 +1,14 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { DesktopCanvas } from './components/DesktopCanvas';
 import { DesktopIcons } from './components/DesktopIcons';
 import { MobileAppModal } from './components/MobileAppModal';
+import { ScreenSizeWarningModal } from './components/ScreenSizeWarningModal';
 import { Taskbar } from './components/Taskbar';
 import { WindowManager } from './components/WindowManager';
 import { ThemeProvider } from './context/ThemeContext';
 import { useWindowManager } from './hooks/useWindowManager';
+
+const COMPACT_VIEWPORT_QUERY = '(max-width: 767px), (max-height: 559px)';
 
 const CozyDesktopOS: React.FC = () => {
   const {
@@ -22,6 +25,29 @@ const CozyDesktopOS: React.FC = () => {
     handleTaskbarTabClick,
     closeMobileApp,
   } = useWindowManager();
+  const [isCompactViewport, setIsCompactViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' &&
+    window.matchMedia(COMPACT_VIEWPORT_QUERY).matches,
+  );
+  const [warningDismissed, setWarningDismissed] = useState(false);
+  const [hasShownWarning, setHasShownWarning] = useState(false);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia(COMPACT_VIEWPORT_QUERY);
+    const updateCompactViewport = () =>
+      setIsCompactViewport(mediaQuery.matches);
+
+    updateCompactViewport();
+    mediaQuery.addEventListener('change', updateCompactViewport);
+    return () =>
+      mediaQuery.removeEventListener('change', updateCompactViewport);
+  }, []);
+
+  useEffect(() => {
+    if (isCompactViewport) {
+      setHasShownWarning(true);
+    }
+  }, [isCompactViewport]);
 
   const openAppIds = isMobile
     ? activeMobileApp
@@ -36,6 +62,7 @@ const CozyDesktopOS: React.FC = () => {
       <DesktopCanvas />
 
       <DesktopIcons
+        isCompactViewport={isCompactViewport}
         openAppIds={openAppIds}
         focusedAppId={focusedAppId}
         onOpenApp={openApp}
@@ -60,8 +87,14 @@ const CozyDesktopOS: React.FC = () => {
         />
       )}
 
+      <ScreenSizeWarningModal
+        isOpen={isCompactViewport && hasShownWarning && !warningDismissed}
+        onDismiss={() => setWarningDismissed(true)}
+      />
+
       <Taskbar
         isMobile={isMobile}
+        isCompactViewport={isCompactViewport}
         windows={windows}
         focusedWindowId={focusedWindowId}
         activeMobileApp={activeMobileApp}

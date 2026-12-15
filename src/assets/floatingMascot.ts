@@ -47,5 +47,5 @@ const MASCOT_SVG = `
   <path d="M71 66.5l1.1 2.3 2.5.4-1.8 1.7.4 2.5-2.2-1.2-2.2 1.2.4-2.5-1.8-1.7 2.5-.4z" fill="#d96b38" />
 </svg>
 `.trim();
-
-export const FLOATING_MASCOT_SRC = `data:image/svg+xml;utf8,${encodeURIComponent(MASCOT_SVG)}`;
+import myAvatar from './my-avatar.png'
+export const FLOATING_MASCOT_SRC = myAvatar;//`data:image/svg+xml;utf8,${encodeURIComponent(MASCOT_SVG)}`;

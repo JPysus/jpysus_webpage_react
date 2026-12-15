@@ -4,12 +4,14 @@ import { OS_APPS, type AppId } from '../types/os';
 import { AppIconSvg } from './AppIconSvg';
 
 interface DesktopIconsProps {
+  isCompactViewport: boolean;
   openAppIds: AppId[];
   focusedAppId: AppId | null;
   onOpenApp: (id: AppId) => void;
 }
 
 export const DesktopIcons: React.FC<DesktopIconsProps> = ({
+  isCompactViewport,
   openAppIds,
   focusedAppId,
   onOpenApp,
@@ -17,7 +19,11 @@ export const DesktopIcons: React.FC<DesktopIconsProps> = ({
   return (
     <nav
       aria-label="Desktop Applications"
-      className="pointer-events-none absolute inset-x-3 bottom-16 z-10 flex flex-wrap items-center justify-center gap-2.5 md:inset-x-auto md:top-5 md:bottom-auto md:left-5 md:flex-col md:items-start md:gap-3"
+      className={
+        isCompactViewport
+          ? 'hidden'
+          : 'pointer-events-none absolute inset-x-auto top-5 bottom-auto left-5 z-10 flex flex-col items-start gap-3'
+      }
     >
       {OS_APPS.map((app, index) => {
         const isOpen = openAppIds.includes(app.id);
