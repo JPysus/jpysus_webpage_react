@@ -6,6 +6,7 @@
  * 1. Drop your PNG/SVG/WebP into `src/assets/` (e.g., `import myAvatar from './my-avatar.png'`)
  * 2. Export `FLOATING_MASCOT_SRC = myAvatar` below (or paste a local data URI).
  */
+/*
 const MASCOT_SVG = `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
   <defs>
@@ -47,5 +48,6 @@ const MASCOT_SVG = `
   <path d="M71 66.5l1.1 2.3 2.5.4-1.8 1.7.4 2.5-2.2-1.2-2.2 1.2.4-2.5-1.8-1.7 2.5-.4z" fill="#d96b38" />
 </svg>
 `.trim();
+*/
 import myAvatar from './my-avatar.png'
 export const FLOATING_MASCOT_SRC = myAvatar;//`data:image/svg+xml;utf8,${encodeURIComponent(MASCOT_SVG)}`;
