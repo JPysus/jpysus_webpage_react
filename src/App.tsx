@@ -3,6 +3,7 @@ import { DesktopCanvas } from './components/DesktopCanvas';
 import { DesktopIcons } from './components/DesktopIcons';
 import { MobileAppModal } from './components/MobileAppModal';
 import { ScreenSizeWarningModal } from './components/ScreenSizeWarningModal';
+import { SteamStatus } from './components/SteamStatus';
 import { Taskbar } from './components/Taskbar';
 import { WindowManager } from './components/WindowManager';
 import { ThemeProvider } from './context/ThemeContext';
@@ -56,10 +57,14 @@ const CozyDesktopOS: React.FC = () => {
     : windows.map((w) => w.id);
 
   const focusedAppId = isMobile ? activeMobileApp : focusedWindowId;
+  const isSteamStatusVisible = isMobile
+    ? activeMobileApp === null
+    : !windows.some((win) => win.isMaximized && !win.isMinimized);
 
   return (
     <main className="relative h-screen w-screen overflow-hidden">
       <DesktopCanvas />
+      <SteamStatus isVisible={isSteamStatusVisible} />
 
       <DesktopIcons
         isCompactViewport={isCompactViewport}

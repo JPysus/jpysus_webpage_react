@@ -22,7 +22,7 @@ export const DesktopIcons: React.FC<DesktopIconsProps> = ({
       className={
         isCompactViewport
           ? 'hidden'
-          : 'pointer-events-none absolute inset-x-auto top-5 bottom-auto left-5 z-10 flex flex-col items-start gap-3'
+          : 'pointer-events-none absolute inset-x-auto top-5 bottom-auto left-5 z-10 mt-8 flex flex-col items-start gap-3'
       }
     >
       {OS_APPS.map((app, index) => {
