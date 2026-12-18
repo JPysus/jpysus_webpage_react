@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Particles, { initParticlesEngine } from '@tsparticles/react';
 import { loadSlim } from '@tsparticles/slim';
@@ -59,6 +59,7 @@ export const DesktopCanvas: React.FC = () => {
     useTimeTheme();
   const [particlesReady, setParticlesReady] = useState(false);
   const [buddyQuoteIdx, setBuddyQuoteIdx] = useState<number | null>(null);
+  const buddyQuoteTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -73,6 +74,15 @@ export const DesktopCanvas: React.FC = () => {
       active = false;
     };
   }, []);
+
+  useEffect(
+    () => () => {
+      if (buddyQuoteTimeoutRef.current !== null) {
+        window.clearTimeout(buddyQuoteTimeoutRef.current);
+      }
+    },
+    [],
+  );
 
   const particleOptions = useMemo<ISourceOptions>(
     () => ({
@@ -153,6 +163,13 @@ export const DesktopCanvas: React.FC = () => {
     setBuddyQuoteIdx((prev) =>
       prev === null ? 0 : (prev + 1) % MASCOT_LINES.length,
     );
+    if (buddyQuoteTimeoutRef.current !== null) {
+      window.clearTimeout(buddyQuoteTimeoutRef.current);
+    }
+    buddyQuoteTimeoutRef.current = window.setTimeout(() => {
+      setBuddyQuoteIdx(null);
+      buddyQuoteTimeoutRef.current = null;
+    }, 4_000);
   };
 
   return (
