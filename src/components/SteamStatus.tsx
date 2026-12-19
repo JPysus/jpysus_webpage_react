@@ -4,13 +4,16 @@ import './SteamStatus.css';
 
 const STEAM_PROFILE_URL = 'https://steamcommunity.com/id/JPysus/';
 const STEAM_PROFILE_ENDPOINT = 'https://transpose.vercel.app/_steam';
-
-interface SteamDetail {
-  iconUrl: string | null;
-  name: string;
-  value: string;
-  level: string | null;
-}
+const STEAM_SHARED_STYLESHEET =
+  'https://community.cloudflare.steamstatic.com/public/shared/css/shared_global.css';
+const STEAM_MARKUP_TAGS = new Set(['DIV', 'SPAN', 'IMG', 'VIDEO', 'SOURCE']);
+const STEAM_MARKUP_ATTRIBUTES: Record<string, Set<string>> = {
+  DIV: new Set(['class']),
+  SPAN: new Set(['class']),
+  IMG: new Set(['class', 'src', 'alt']),
+  VIDEO: new Set(['class', 'autoplay', 'muted', 'loop', 'playsinline']),
+  SOURCE: new Set(['src', 'type']),
+};
 
 interface SteamProfile {
   name: string;
@@ -18,9 +21,7 @@ interface SteamProfile {
   statusLabel: string;
   isAway: boolean;
   avatarUrl: string | null;
-  avatarFrameUrl: string | null;
-  nameplateSources: string[];
-  details: SteamDetail[];
+  markup: string;
 }
 
 const isSteamAssetUrl = (value: string | null): value is string => {
@@ -43,13 +44,59 @@ const getSteamAssetUrl = (element: Element | null): string | null => {
   return isSteamAssetUrl(source) ? new URL(source, STEAM_PROFILE_ENDPOINT).href : null;
 };
 
+const sanitizeSteamMarkup = (container: Element): string => {
+  for (const element of [
+    container,
+    ...Array.from(container.querySelectorAll('*')),
+  ]) {
+    if (!STEAM_MARKUP_TAGS.has(element.tagName)) {
+      element.remove();
+      continue;
+    }
+
+    for (const attribute of Array.from(element.attributes)) {
+      const allowedAttributes = STEAM_MARKUP_ATTRIBUTES[element.tagName];
+      if (!allowedAttributes.has(attribute.name)) {
+        element.removeAttribute(attribute.name);
+      } else if (
+        attribute.name === 'src' &&
+        !getSteamAssetUrl(element)
+      ) {
+        element.removeAttribute(attribute.name);
+      } else if (attribute.name === 'src') {
+        element.setAttribute(
+          'src',
+          new URL(attribute.value, STEAM_PROFILE_ENDPOINT).href,
+        );
+      } else if (
+        attribute.name === 'type' &&
+        !/^video\/(?:mp4|webm|ogg)$/i.test(attribute.value)
+      ) {
+        element.removeAttribute(attribute.name);
+      } else if (
+        attribute.name === 'class' &&
+        !/^[\w -]*$/.test(attribute.value)
+      ) {
+        element.removeAttribute(attribute.name);
+      }
+    }
+  }
+
+  return container.outerHTML;
+};
+
 const getSteamProfile = (html: string): SteamProfile => {
   const document = new DOMParser().parseFromString(html, 'text/html');
   const container = document.querySelector('.miniprofile_container');
   const playerSection = container?.querySelector('.miniprofile_playersection');
   const persona = playerSection?.querySelector('.persona');
 
-  if (!container || !playerSection || !persona) {
+  if (
+    !container ||
+    container.tagName !== 'DIV' ||
+    !playerSection ||
+    !persona
+  ) {
     throw new Error('Steam profile response did not contain a valid miniprofile.');
   }
 
@@ -60,6 +107,7 @@ const getSteamProfile = (html: string): SteamProfile => {
 
   const statusText =
     playerSection.querySelector('[class*="friend_status"]')?.textContent?.trim() ??
+    container.querySelector('.miniprofile_gamesection .game_state')?.textContent?.trim() ??
     '';
   const classes = `${persona.className} ${playerSection.className} ${statusText}`
     .toLowerCase()
@@ -72,24 +120,6 @@ const getSteamProfile = (html: string): SteamProfile => {
   const statusLabel =
     statusText || (status === 'gaming' ? 'In-Game' : status === 'offline' ? 'Offline' : 'Online');
 
-  const nameplateSources = Array.from(
-    container.querySelectorAll('.miniprofile_nameplate source'),
-  )
-    .map((source) => source.getAttribute('src'))
-    .filter(isSteamAssetUrl);
-
-  const details = Array.from(
-    container.querySelectorAll('.miniprofile_featuredcontainer'),
-  )
-    .map((detail): SteamDetail => ({
-      iconUrl: getSteamAssetUrl(detail.querySelector('.badge_icon, img')),
-      name: detail.querySelector('.description .name')?.textContent?.trim() ?? '',
-      value: detail.querySelector('.description .xp')?.textContent?.trim() ?? '',
-      level:
-        detail.querySelector('.friendPlayerLevelNum')?.textContent?.trim() ?? null,
-    }))
-    .filter((detail) => detail.name || detail.level);
-
   return {
     name,
     status,
@@ -98,11 +128,7 @@ const getSteamProfile = (html: string): SteamProfile => {
     avatarUrl: getSteamAssetUrl(
       playerSection.querySelector('.playersection_avatar img'),
     ),
-    avatarFrameUrl: getSteamAssetUrl(
-      playerSection.querySelector('.playersection_avatar_frame img'),
-    ),
-    nameplateSources,
-    details,
+    markup: sanitizeSteamMarkup(container),
   };
 };
 
@@ -114,6 +140,7 @@ export const SteamStatus: React.FC<SteamStatusProps> = ({ isVisible }) => {
   const [profile, setProfile] = useState<SteamProfile | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const profileMarkupRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -143,6 +170,30 @@ export const SteamStatus: React.FC<SteamStatusProps> = ({ isVisible }) => {
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    const host = profileMarkupRef.current;
+    if (!profile || !host) return;
+
+    const shadowRoot = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
+    const stylesheet = document.createElement('link');
+    stylesheet.rel = 'stylesheet';
+    stylesheet.href = STEAM_SHARED_STYLESHEET;
+    stylesheet.addEventListener('error', () => {
+      console.error('Unable to load Steam mini-profile styles.');
+    });
+
+    const profileOverrides = document.createElement('style');
+    profileOverrides.textContent = '.miniprofile_container { border-radius: 10px; }';
+
+    const markup = document.createElement('template');
+    markup.innerHTML = profile.markup;
+    shadowRoot.replaceChildren(
+      stylesheet,
+      profileOverrides,
+      markup.content.cloneNode(true),
+    );
+  }, [profile]);
+
   if (!profile) return null;
 
   const closeWhenFocusLeaves = (event: React.FocusEvent<HTMLDivElement>) => {
@@ -161,74 +212,24 @@ export const SteamStatus: React.FC<SteamStatusProps> = ({ isVisible }) => {
       onFocus={() => setIsOpen(true)}
       onBlur={closeWhenFocusLeaves}
     >
-      <button
-        type="button"
+      <a
+        href={STEAM_PROFILE_URL}
+        target="_blank"
+        rel="noreferrer"
         className="steam-status__button"
         aria-label={`Steam profile: ${profile.name}, ${profile.statusLabel}`}
-        aria-expanded={isOpen}
-        aria-controls="steam-profile-card"
-        onClick={() => setIsOpen((open) => !open)}
       >
         {profile.avatarUrl && <img src={profile.avatarUrl} alt="" />}
         <span>{profile.name}</span>
         <ChevronDown aria-hidden="true" />
-      </button>
+      </a>
 
       <section
         id="steam-profile-card"
         className="steam-profile-card"
         aria-label={`${profile.name} Steam profile`}
       >
-        <div className="steam-profile-card__header">
-          {profile.nameplateSources.length > 0 && (
-            <video autoPlay muted loop playsInline aria-hidden="true">
-              {profile.nameplateSources.map((source) => (
-                <source key={source} src={source} />
-              ))}
-            </video>
-          )}
-          <div className="steam-profile-card__player">
-            <div className="steam-profile-card__avatar">
-              {profile.avatarUrl && <img src={profile.avatarUrl} alt="" />}
-              {profile.avatarFrameUrl && (
-                <img
-                  className="steam-profile-card__avatar-frame"
-                  src={profile.avatarFrameUrl}
-                  alt=""
-                />
-              )}
-            </div>
-            <div className="steam-profile-card__identity">
-              <a href={STEAM_PROFILE_URL} target="_blank" rel="noreferrer">
-                {profile.name}
-              </a>
-              <span>{profile.statusLabel}</span>
-            </div>
-          </div>
-        </div>
-
-        {profile.details.length > 0 && (
-          <div className="steam-profile-card__details">
-            {profile.details.map((detail, index) => (
-              <div
-                className="steam-profile-card__detail"
-                key={`${detail.name}-${index}`}
-              >
-                {detail.level ? (
-                  <span className="steam-profile-card__level">
-                    {detail.level}
-                  </span>
-                ) : (
-                  detail.iconUrl && <img src={detail.iconUrl} alt="" />
-                )}
-                <div>
-                  <span>{detail.name}</span>
-                  {detail.value && <small>{detail.value}</small>}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        <div ref={profileMarkupRef} className="steam-profile-card__content" />
       </section>
     </div>
   );
